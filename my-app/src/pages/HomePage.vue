@@ -28,6 +28,10 @@ function projectTitleFor(task) {
         <h1>Панель керування</h1>
         <p>Контролюйте виконання завдань і пріоритети. Проєктів: {{ projectCount }}.</p>
       </section>
+      <!-- Робота № 10: перехід до серверних даних D1 -->
+      <f7-block>
+        <f7-link href="/server-data/">Серверні дані</f7-link>
+      </f7-block>
       <section class="tf3-stat-grid">
         <div class="tf3-stat">
           <span class="tf3-stat-label">Усього завдань</span>

@@ -38,11 +38,15 @@ export default defineConfig({
           '**/*.{html,js,css,png,svg,ico,woff2}',
         ],
         cleanupOutdatedCaches: true,
+        // Робота № 11: приватні відповіді /api/* не кешуються і не підміняються index.html.
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
   server: {
     host: '0.0.0.0',
     port: 5173,
+    // Робота № 11: локальний proxy до Worker (той самий origin для UI та /api).
+    proxy: { '/api': 'http://localhost:8787' },
   },
 });

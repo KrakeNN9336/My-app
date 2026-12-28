@@ -9,8 +9,15 @@ export const session = {
   clear: () => sessionStorage.removeItem(key),
 };
 
-export async function api(path, method = 'GET', data) {
-  const token = session.get();
+// Немає відповіді від сервера: у помилки немає status, є ознака network.
+function networkError() {
+  const error = new Error('Немає зв’язку із сервером');
+  error.network = true;
+  return error;
+}
+
+// Робота № 12: token можна зафіксувати, щоб черга акаунта A не пішла із сесією акаунта B.
+export async function api(path, method = 'GET', data, token = session.get()) {
   const response = await fetch(`/api${path}`, {
     method,
     cache: 'no-store',
@@ -20,13 +27,18 @@ export async function api(path, method = 'GET', data) {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
-  });
+  }).catch(() => { throw networkError(); });
   // Якщо Worker не запущено, proxy повертає не-JSON відповідь.
-  const result = await response.json().catch(() => ({ error: 'Сервер недоступний' }));
+  const result = await response.json().catch(() => {
+    // Успішний код без JSON (обірвана відповідь, HTML) не є підтвердженням сервера.
+    if (response.ok) throw networkError();
+    return { error: 'Сервер недоступний' };
+  });
   if (!response.ok) {
     const error = new Error(result.error ?? 'Request failed');
     error.status = response.status;
-    if (response.status === 401 && !path.startsWith('/auth/login')) {
+    // 401 для вже зміненого токена не повинен завершувати нову сесію.
+    if (response.status === 401 && !path.startsWith('/auth/login') && token === session.get()) {
       session.clear();
       window.dispatchEvent(new Event('taskflow:unauthorized'));
     }

@@ -39,7 +39,7 @@ export default defineConfig({
         ],
         cleanupOutdatedCaches: true,
         // Робота № 11: приватні відповіді /api/* не кешуються і не підміняються index.html.
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
       },
     }),
   ],

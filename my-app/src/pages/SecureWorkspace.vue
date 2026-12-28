@@ -17,7 +17,7 @@ const projectId = ref(null);
 const error = ref('');
 const busy = ref(false);
 
-const statusLabels = { todo: 'Нове', in_progress: 'У процесі', done: 'Виконано' };
+const statusLabels = { todo: 'Нове', in_progress: 'У роботі', done: 'Виконано' };
 const priorityLabels = { low: 'Низький', medium: 'Середній', high: 'Високий' };
 
 function reset() {
@@ -89,7 +89,7 @@ onMounted(() => run(load));
           <p><label>Опис <textarea v-model="description" maxlength="2000" /></label></p>
           <p><label>Статус <select v-model="status">
             <option value="todo">Нове</option>
-            <option value="in_progress">У процесі</option>
+            <option value="in_progress">У роботі</option>
             <option value="done">Виконано</option>
           </select></label></p>
           <p><label>Пріоритет <select v-model="priority">

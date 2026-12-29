@@ -57,12 +57,13 @@ export async function settle(owner, decisions, cards) {
   const outbox = tx.objectStore('outbox');
   await Promise.all([
     tx.objectStore('snapshots').put({ owner, cards }),
-    ...decisions.map(async ({ edit, issue }) => {
+    ...decisions.map(async ({ edit, issue, issueStatus }) => {
       const id = [owner, edit.taskId];
       const stored = await outbox.get(id);
       // Інший ключ означає, що в черзі вже новіша зміна цієї картки.
       if (stored?.key !== edit.key) return;
-      if (issue) await outbox.put({ ...stored, issue });
+      // Робота № 13: issueStatus — код 409 або 404, за ним рахуємо конфлікти.
+      if (issue) await outbox.put({ ...stored, issue, issueStatus });
       else await outbox.delete(id);
     }),
     tx.done,

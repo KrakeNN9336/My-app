@@ -14,7 +14,8 @@ export async function syncBoard(owner, token) {
         decisions.push({ edit });
       } catch (error) {
         if (![404, 409].includes(error.status)) throw error;
-        decisions.push({ edit, issue: error.status === 409
+        // Робота № 13: разом із поясненням зберігаємо числовий код відповіді.
+        decisions.push({ edit, issueStatus: error.status, issue: error.status === 409
           ? 'Статус змінився в іншій вкладці.'
           : 'Завдання більше недоступне.' });
       }

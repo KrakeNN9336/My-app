@@ -3,6 +3,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { discard, enqueue, readBoard } from '../services/boardDb.js';
 import { session } from '../services/secureApi.js';
+import { isStatusConflict } from '../services/statusConflict.js';
 import { syncBoard } from '../services/syncBoard.js';
 
 const props = defineProps({ owner: { type: String, required: true } });
@@ -13,6 +14,12 @@ const columns = [
   { status: 'done', title: 'Виконано' },
 ];
 const statusTitle = (status) => columns.find((c) => c.status === status)?.title ?? status;
+
+// Код 404 — не конфлікт статусу, тому позначка інша.
+function markOf(edit) {
+  if (!edit.issue) return 'Очікує';
+  return isStatusConflict(edit) ? 'Конфлікт' : 'Недоступна';
+}
 
 const cards = ref([]);
 const pending = ref([]);
@@ -31,6 +38,9 @@ const issues = computed(() => pending.value.filter((edit) => edit.issue).map((ed
   ...edit, missing: !cards.value.some((card) => card.id === edit.taskId),
 })));
 
+// Робота № 13: скільки змін у черзі чекають рішення через конфлікт статусу.
+const conflictCount = computed(() => pending.value.filter(isStatusConflict).length);
+
 // Намір без проблеми накладається на знімок; за конфлікту лишається стан сервера.
 const board = computed(() => {
   const edits = new Map(pending.value.map((edit) => [edit.taskId, edit]));
@@ -40,7 +50,7 @@ const board = computed(() => {
       ...card,
       status: edit && !edit.issue ? edit.status : card.status,
       locked: Boolean(edit),
-      mark: edit ? (edit.issue ? 'Конфлікт' : 'Очікує') : '',
+      mark: edit ? markOf(edit) : '',
     };
   });
   return columns.map((column) => ({
@@ -137,7 +147,9 @@ onUnmounted(() => {
 
 <template>
   <div class="kanban">
-    <p class="state" role="status" data-testid="board-status">{{ online ? 'Онлайн' : 'Офлайн' }} · У черзі: {{ pending.length }}</p>
+    <p class="state" role="status" data-testid="board-status">{{ online ? 'Онлайн' : 'Офлайн' }} · <span
+      data-testid="queue-count">У черзі: {{ pending.length }}</span> · <span
+      data-testid="conflict-count">Конфліктів: {{ conflictCount }}</span></p>
     <button class="button button-outline" type="button" data-testid="sync-button" @click="sync">
       Синхронізувати
     </button>

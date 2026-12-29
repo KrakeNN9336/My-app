@@ -3,6 +3,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { discard, enqueue, readBoard } from '../services/boardDb.js';
 import { session } from '../services/secureApi.js';
+import { isStatusConflict } from '../services/statusConflict.js';
 import { syncBoard } from '../services/syncBoard.js';
 
 const props = defineProps({ owner: { type: String, required: true } });
@@ -30,6 +31,9 @@ let syncAgain = false;
 const issues = computed(() => pending.value.filter((edit) => edit.issue).map((edit) => ({
   ...edit, missing: !cards.value.some((card) => card.id === edit.taskId),
 })));
+
+// Робота № 13: з усієї черги рахуємо лише записи, для яких сервер виявив інший статус.
+const conflictCount = computed(() => pending.value.filter(isStatusConflict).length);
 
 // Намір без проблеми накладається на знімок; за конфлікту лишається стан сервера.
 const board = computed(() => {
@@ -137,7 +141,7 @@ onUnmounted(() => {
 
 <template>
   <div class="kanban">
-    <p class="state" role="status" data-testid="board-status">{{ online ? 'Онлайн' : 'Офлайн' }} · У черзі: {{ pending.length }}</p>
+    <p class="state" role="status" data-testid="board-status">{{ online ? 'Онлайн' : 'Офлайн' }} · У черзі: <span data-testid="queue-count">{{ pending.length }}</span> · Конфліктів: <span data-testid="conflict-count">{{ conflictCount }}</span></p>
     <button class="button button-outline" type="button" data-testid="sync-button" @click="sync">
       Синхронізувати
     </button>
